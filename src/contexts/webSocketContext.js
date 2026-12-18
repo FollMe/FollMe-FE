@@ -1,16 +1,15 @@
 import { useState, useRef, createContext, useEffect, useCallback } from "react";
-import { toast } from "react-toastify";
 
 const WebSocketContext = createContext();
 
+const MAX_RETRY_DELAY = 30000;
+
+/** 1s, 2s, 4s… up to 30s, with jitter so clients do not retry in lockstep. */
 function* exponentialBackoff() {
-  let duration = 2000
-  while (duration < 300000) {
-    yield duration;
-    duration *= 2;
-  }
+  let duration = 1000
   while (true) {
-    yield duration
+    yield Math.round(duration * (0.75 + Math.random() * 0.5));
+    duration = Math.min(duration * 2, MAX_RETRY_DELAY);
   }
 }
 
@@ -34,9 +33,14 @@ function whenOpen(socket) {
  * The connection to the comment service, for live comments and
  * notifications. Opened on first use, not on every page: wedding guests
  * and the venue screen never need it.
+ *
+ * A dropped connection comes back by itself, without asking the reader to
+ * reload: the room the page joined is restored, and `reconnects` goes up so
+ * pages can fetch what was broadcast while it was down.
  */
 const WebSocketProvider = ({ children }) => {
   const [ws, setWs] = useState(null);
+  const [reconnects, setReconnects] = useState(0);
   const wsRef = useRef(null);
   const wsState = useRef({});
   const durationGenerator = useRef(exponentialBackoff());
@@ -66,9 +70,10 @@ const WebSocketProvider = ({ children }) => {
           action: "recover_state",
           message: JSON.stringify(wsState.current)
         }))
-        toast.warning(<ToastRefreshPageRequest />, {
-          autoClose: 10000
-        })
+      }
+      if (needRecoverState.current) {
+        needRecoverState.current = false;
+        setReconnects(n => n + 1);
       }
       socket.send(JSON.stringify({
         action: "ping"
@@ -76,7 +81,11 @@ const WebSocketProvider = ({ children }) => {
     };
 
     socket.onclose = () => {
+      if (wsRef.current !== socket) {
+        return;
+      }
       needRecoverState.current = true;
+      clearTimeout(retryTimer.current);
       retryTimer.current = setTimeout(() => openRef.current(), durationGenerator.current.next().value);
     };
 
@@ -96,6 +105,29 @@ const WebSocketProvider = ({ children }) => {
   };
 
   useEffect(() => () => clearTimeout(retryTimer.current), []);
+
+  // Back online, or back to a tab the browser put to sleep: reconnect now
+  // instead of waiting out the backoff.
+  useEffect(() => {
+    function reconnectNow() {
+      const socket = wsRef.current;
+      if (!socket || document.visibilityState === 'hidden' || !navigator.onLine) {
+        return;
+      }
+      if (socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) {
+        clearTimeout(retryTimer.current);
+        durationGenerator.current = exponentialBackoff();
+        needRecoverState.current = true;
+        openRef.current();
+      }
+    }
+    window.addEventListener('online', reconnectNow);
+    document.addEventListener('visibilitychange', reconnectNow);
+    return () => {
+      window.removeEventListener('online', reconnectNow);
+      document.removeEventListener('visibilitychange', reconnectNow);
+    };
+  }, []);
 
   // A new function after each reconnect, so pages that send in an effect
   // (join a post...) send again on the new connection.
@@ -124,7 +156,7 @@ const WebSocketProvider = ({ children }) => {
   }, []);
 
   return (
-    <WebSocketContext.Provider value={{ wsSend, addActions, removeActions }} >
+    <WebSocketContext.Provider value={{ wsSend, addActions, removeActions, reconnects }} >
       {children}
     </WebSocketContext.Provider>
   )
@@ -144,17 +176,3 @@ const processCommonAction = (ws, data) => {
 }
 
 export { WebSocketContext, WebSocketProvider };
-
-const ToastRefreshPageRequest = () => {
-  return (
-    <p>Lỗi kết nối máy chủ. Vui lòng&nbsp;
-      <a href="." onClick={(e) => {
-        e.preventDefault();
-        window.location.reload()
-      }}
-      >
-        tải lại
-      </a>!
-    </p>
-  )
-}

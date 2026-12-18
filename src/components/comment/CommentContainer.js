@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useUserInfo } from 'customHooks/useUserInfo';
 import { useWebSocket } from 'customHooks/useWebSocket';
 import { request } from 'util/request';
-import { addComment } from 'util/comments';
+import { addComment, mergeMissedComments } from 'util/comments';
 import notificationSound from 'assets/audios/notification_sound.wav'
 import { CommentInterface } from './CommentInterface';
 import { CommentDesktop } from './CommentDesktop';
@@ -14,7 +14,7 @@ const audio = new Audio(notificationSound)
 
 export function CommentContainer({ storySlug, writerId }) {
   const [userInfo] = useUserInfo();
-  const { addActions, removeActions } = useWebSocket();
+  const { addActions, removeActions, reconnects } = useWebSocket();
   const [comments, setComments] = useState([]);
   const [isCmtLoading, setIsCmtLoading] = useState(true);
   const [isPosting, setIsPosting] = useState(false);
@@ -117,55 +117,43 @@ export function CommentContainer({ storySlug, writerId }) {
     let isCurrent = true;
     setComments([]);
     setIsCmtLoading(true);
-    getComments()
-    async function getComments() {
-      try {
-        const data = await request.get(`comment-svc/api/comments/${storySlug}`);
-
-        if (!Array.isArray(data.comments) || data.comments.length <= 0) {
-          return;
+    loadComments(storySlug)
+      .then(list => {
+        if (isCurrent && list) {
+          setComments(list);
         }
-
-        const authorIds = {};
-        data.comments.forEach(cmt => {
-          authorIds[cmt.author] = true
-          cmt.replies?.forEach(reply => {
-            authorIds[reply.author] = true
-          })
-        })
-
-        const res = await request.post("api/profiles/get", {
-          ids: Object.keys(authorIds)
-        })
-        const profiles = res?.profiles ?? {};
-        data.comments.forEach(cmt => {
-          if (profiles[cmt.author]) {
-            cmt.author = profiles[cmt.author]
-          }
-          cmt.replies?.forEach(reply => {
-            if (profiles[reply.author]) {
-              reply.author = profiles[reply.author]
-            }
-          })
-        })
-
-        if (isCurrent) {
-          setComments(data.comments);
-        }
-      } catch (err) {
-        console.log(err);
-      } finally {
+      })
+      .catch(err => console.log(err))
+      .finally(() => {
         if (isCurrent) {
           setIsCmtLoading(false);
         }
-      }
-    }
+      });
 
     return () => {
       isCurrent = false;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storySlug])
+
+  // The live connection dropped and came back: comments posted meanwhile
+  // were never broadcast to this page, so fetch them quietly.
+  useEffect(() => {
+    if (reconnects <= 0) {
+      return;
+    }
+    let isCurrent = true;
+    loadComments(storySlug, { quiet: true })
+      .then(list => {
+        if (isCurrent && list) {
+          setComments(current => mergeMissedComments(current, list));
+        }
+      })
+      .catch(err => console.log(err));
+    return () => {
+      isCurrent = false;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reconnects])
 
   useEffect(() => {
     window.addEventListener("resize", resize);
@@ -215,4 +203,36 @@ export function CommentContainer({ storySlug, writerId }) {
       />
     </>
   )
-} 
+}
+
+/** The post's comments with their authors' profiles, or null if it has none. */
+async function loadComments(storySlug, { quiet = false } = {}) {
+  const data = await request.get(`comment-svc/api/comments/${storySlug}`, { quiet });
+  if (!Array.isArray(data.comments) || data.comments.length <= 0) {
+    return null;
+  }
+
+  const authorIds = {};
+  data.comments.forEach(cmt => {
+    authorIds[cmt.author] = true
+    cmt.replies?.forEach(reply => {
+      authorIds[reply.author] = true
+    })
+  })
+
+  const res = await request.postJson("api/profiles/get", {
+    ids: Object.keys(authorIds)
+  }, { quiet })
+  const profiles = res?.profiles ?? {};
+  data.comments.forEach(cmt => {
+    if (profiles[cmt.author]) {
+      cmt.author = profiles[cmt.author]
+    }
+    cmt.replies?.forEach(reply => {
+      if (profiles[reply.author]) {
+        reply.author = profiles[reply.author]
+      }
+    })
+  })
+  return data.comments;
+}
