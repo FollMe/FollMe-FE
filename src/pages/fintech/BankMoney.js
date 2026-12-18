@@ -4,8 +4,12 @@ import { IoArrowForward } from 'react-icons/io5';
 import ArticleHeader from 'components/article/ArticleHeader';
 import ReadingProgress from 'components/ReadingProgress';
 import PayrollLedgers from 'components/fintech/PayrollLedgers';
-import { setPageMeta } from 'util/meta';
+import AtmVsTransfer from 'components/fintech/AtmVsTransfer';
+import NapasNetting from 'components/fintech/NapasNetting';
 import styles from './Fintech.module.scss';
+import ArticleContext from 'components/fintech/ArticleContext';
+import { BANK_MONEY_CONTEXT } from 'fintech/context';
+import { setPageMeta } from 'util/meta';
 
 const SECTIONS = [
   ['khong-co-ket', 'Không có két'],
@@ -61,6 +65,8 @@ export default function BankMoney() {
           subtitle="Bài đầu tiên của mục Fintech. Đi từ con số trong app ngân hàng xuống tới tầng sâu nhất của hệ thống, trước khi sang chuyện tiền trong ví điện tử."
           meta={['Số dư', 'NHNN', 'NAPAS']}
         />
+
+        <ArticleContext {...BANK_MONEY_CONTEXT} />
 
         <div className={styles.prose} style={{ marginTop: 24 }}>
           <p>Lương vừa về. Bạn mở app ngân hàng, thấy dòng 10.000.000 đ và thở phào.</p>
@@ -200,6 +206,9 @@ export default function BankMoney() {
               chỉ báo lên NHNN số chênh lệch của mỗi ngân hàng. Ví dụ trong một phiên, khách ngân hàng này chuyển sang ngân hàng kia
               tổng 300 triệu, chiều ngược lại 200 triệu. Sổ NHNN chỉ ghi một lần: bên này −100 triệu, bên kia +100 triệu.
             </p>
+          </div>
+          <NapasNetting />
+          <div className={styles.prose}>
             <p>
               Còn nếu bạn nhận lương cùng ngân hàng với công ty thì sao? Khi đó không cần NAPAS hay NHNN, chỉ một cuốn sổ đổi số: tài
               khoản công ty bớt 10 triệu, tài khoản của bạn thêm 10 triệu. Tiền thật của ngân hàng không đi đâu cả.
@@ -219,6 +228,9 @@ export default function BankMoney() {
               Rút 1 triệu ở ATM không phải là lấy "tiền thật" của bạn ra. Bạn đổi lời hứa của ngân hàng lấy tờ tiền giấy, tức lời
               hứa của NHNN.
             </p>
+          </div>
+          <AtmVsTransfer />
+          <div className={styles.prose}>
             <p>
               Tiền trong ATM là tiền mặt ngân hàng đã đổi về từ trước. Lúc bạn rút, chỉ sổ của ngân hàng thay đổi: khoản nợ bạn giảm
               1 triệu, tiền mặt trong ATM cũng giảm 1 triệu. Tức là tiền thật của ngân hàng giảm đúng 1 triệu, y như khi bạn chuyển 1

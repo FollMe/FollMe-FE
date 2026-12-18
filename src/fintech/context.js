@@ -97,3 +97,35 @@ export const BILLPAY_CONTEXT = {
     { term: 'reconciliation', def: 'Job định kỳ đi hỏi lại trạng thái thật ở Core và partner để sửa những gì event bỏ sót.' },
   ],
 };
+
+export const BANK_MONEY_CONTEXT = {
+  phone: {
+    title: 'Ngân hàng của bạn',
+    rows: [
+      { label: 'Số dư', value: '0đ', big: true },
+      { label: 'Giao dịch gần nhất', value: 'Chưa có' },
+    ],
+    action: 'Nhận lương',
+    after: [
+      { label: 'Số dư', value: '10.000.000đ', big: true, good: true },
+      { label: 'Công ty chuyển lương', value: '+10.000.000đ' },
+    ],
+    doneLabel: 'Lương đã về',
+  },
+  scene: 'Ngày lương, app ngân hàng báo +10.000.000đ. Bạn thở phào. Nhưng 10 triệu đó đang nằm ở đâu, trong két nào, và ai giữ nó?',
+  points: [
+    { q: 'Bạn gặp nó ở đâu', a: 'Mỗi lần mở app ngân hàng xem số dư, nhận lương, chuyển khoản sang ngân hàng khác hay rút tiền ATM.' },
+    { q: 'Phía sau có chuyện gì', a: 'Số dư là một dòng ngân hàng ghi nợ bạn. Tiền thật chỉ có hai dạng: tiền mặt, và số dư của ngân hàng ở Ngân hàng Nhà nước. Chuyển tiền là các cuốn sổ đổi số, không tờ tiền nào di chuyển.' },
+    { q: 'Đọc xong bạn có gì', a: 'Một bức tranh hai tầng để đọc mọi chuyện về tiền: app ngân hàng, NAPAS, ATM, và sau đó là ví điện tử. Đây là bài nên đọc đầu tiên trong mục Fintech.' },
+  ],
+  glossary: [
+    { term: 'claim', def: 'Quyền đòi tiền. Số dư trong app là quyền đòi ngân hàng trả bạn từng ấy tiền.' },
+    { term: 'liability', def: 'Khoản ngân hàng nợ. Tiền gửi của bạn nằm ở cột này trong bảng cân đối của ngân hàng.' },
+    { term: 'NHNN', def: 'Ngân hàng Nhà nước, ngân hàng của các ngân hàng. Phát hành tiền mặt và giữ sổ tài khoản của từng ngân hàng.' },
+    { term: 'dự trữ bắt buộc', def: 'Phần tiền gửi tối thiểu ngân hàng phải giữ dưới dạng số dư tại NHNN.' },
+    { term: 'NAPAS', def: 'Hệ thống chuyển mạch đưa lệnh chuyển tiền giữa các ngân hàng, rồi bù trừ và báo số chênh lệch lên NHNN.' },
+    { term: 'netting', def: 'Bù trừ hai chiều trong một phiên, chỉ chuyển phần chênh lệch thay vì từng lệnh.' },
+    { term: 'double-entry', def: 'Ghi sổ kép: mỗi đồng ghi vào một tài khoản thì phải ghi ra ở một tài khoản khác, nên sổ luôn tự cân.' },
+    { term: 'reconciliation', def: 'Đem sổ của các bên ra đối chiếu định kỳ để tìm chỗ lệch.' },
+  ],
+};
