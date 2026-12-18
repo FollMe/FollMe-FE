@@ -7,6 +7,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import { IoCreateOutline, IoTicketOutline, IoLogOutOutline, IoBookmarksOutline, IoBookmarkOutline, IoGiftOutline } from 'react-icons/io5';
 import { useUserInfo } from 'customHooks/useUserInfo';
 import Avatar from 'components/Avatar';
+import { logout } from 'util/session';
 import styles from './UserMenu.module.scss';
 
 export default function UserMenu({ userInfo = {} }) {
@@ -27,8 +28,7 @@ export default function UserMenu({ userInfo = {} }) {
 
     const handleSignOut = () => {
         handleClose();
-        localStorage.removeItem('token');
-        localStorage.removeItem('userInfo');
+        logout();
         if (window.location.pathname !== '/sign-in') {
             setUserInfo({});
             return navigate('/sign-in');

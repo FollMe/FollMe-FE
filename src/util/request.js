@@ -1,6 +1,28 @@
 import { toast } from 'react-toastify';
-import jwt_decode from "jwt-decode";
 import handleError, { genericError } from './handleError';
+import { getAccessToken, getRefreshToken, needsRefresh, refreshSession, saveSession } from './session';
+
+/**
+ * fetch with the access token. Refreshes it first when it is about to run
+ * out, and once more if the API still answers 401, then retries.
+ */
+async function authedFetch(url, init) {
+    const canRefresh = !url.startsWith('api/auth/');
+    if (canRefresh && getRefreshToken() && needsRefresh()) {
+        await refreshSession();
+    }
+    const send = () => fetch(`${process.env.REACT_APP_API_BASE_URL}/${url}`, {
+        ...init,
+        headers: { ...init.headers, Authorization: `Bearer ${getAccessToken()}` },
+    });
+    let response = await send();
+    if (response.status === 401 && canRefresh && getRefreshToken()) {
+        if (await refreshSession()) {
+            response = await send();
+        }
+    }
+    return response;
+}
 
 /** An error the API answered with; `status` tells a 404 from a 500. */
 function ServerError(message, status) {
@@ -12,14 +34,11 @@ function ServerError(message, status) {
 
 async function post(url = '', data = {}, isHaveFile = false, method = 'POST') {
     try {
-        const token = localStorage.getItem('token');
         const requestConfigs = {
             method,
             cache: 'no-cache',
             credentials: 'same-origin',
-            headers: {
-                Authorization: `Bearer ${token}`
-            },
+            headers: {},
             redirect: 'follow',
             referrerPolicy: 'no-referrer',
             body: isHaveFile ? data : JSON.stringify(data)
@@ -27,7 +46,7 @@ async function post(url = '', data = {}, isHaveFile = false, method = 'POST') {
         if (!isHaveFile) {
             requestConfigs.headers['Content-Type'] = 'application/json';
         }
-        const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/${url}`, requestConfigs);
+        const response = await authedFetch(url, requestConfigs);
         const dataRes = await response.json();
 
         if (!dataRes.meta.ok) {
@@ -51,12 +70,8 @@ async function post(url = '', data = {}, isHaveFile = false, method = 'POST') {
  */
 async function get(url = '', { quiet = false } = {}) {
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/${url}`, {
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
-            },
+        const response = await authedFetch(url, {
+            headers: { 'Content-Type': 'application/json' },
         });
         const dataRes = await response.json();
 
@@ -82,18 +97,14 @@ async function get(url = '', { quiet = false } = {}) {
  */
 async function send(method, url = '', data, { quiet = false } = {}) {
     try {
-        const token = localStorage.getItem('token');
         const requestConfigs = {
             method,
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
-            },
+            headers: { 'Content-Type': 'application/json' },
         };
         if (data !== undefined) {
             requestConfigs.body = JSON.stringify(data);
         }
-        const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/${url}`, requestConfigs);
+        const response = await authedFetch(url, requestConfigs);
         const dataRes = await response.json();
 
         if (!dataRes.meta.ok) {
@@ -127,15 +138,7 @@ async function authenticate(route, data) {
         return null;
     }
 
-    const { exp } = jwt_decode(token);
-    const userInfo = {
-        ...response.user,
-        sessionExp: exp
-    }
-
-    localStorage.setItem("token", token);
-    localStorage.setItem("userInfo", JSON.stringify(userInfo));
-    return userInfo;
+    return saveSession(response);
 }
 
 export const authRouteList = {

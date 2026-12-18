@@ -1,6 +1,8 @@
+import { clearSession } from './session';
+
 export function forceLogin() {
-  localStorage.removeItem('token');
-  localStorage.removeItem('userInfo');
+  // May run while rendering: clear quietly
+  clearSession({ silent: true });
   window.sessionStorage.setItem('redirect', window.location.pathname);
 }
 
@@ -10,8 +12,8 @@ export function handleCheckLoggedIn(sessionExp) {
     return false;
   }
   if (new Date().getTime() > sessionExp * 1000) {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userInfo');
+    // Called while rendering: clear quietly
+    clearSession({ silent: true });
     return false;
   }
   return true;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '@mui/material/Button';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -18,15 +18,21 @@ import { getSortingValue } from 'util/stringUtil';
 import { searchItems } from 'util/search';
 import { blogPostKey, reactionApi } from 'util/reaction';
 
+const PAGE_SIZE = 12;
+
 export default function BlogList() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [userInfo] = useUserInfo();
   const [blogs, setBlogs] = useState([]);
+  // Filled when the API pages the list; an older API sends everything at once
+  const [paging, setPaging] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [showRequestLoginDialog, setShowRequestLoginDialog] = useState(false);
   const sort = getSortingValue(searchParams.get('sort'));
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
+  const latestRequest = useRef(0);
   const isLoggedIn = useMemo(
     () => handleCheckLoggedIn(userInfo.sessionExp)
     , [userInfo]
@@ -40,49 +46,55 @@ export default function BlogList() {
     navigate('/blogs/create');
   }
 
-  const onSorting = useCallback(
-    (_, value) => {
-      if (value) {
-        getBlogs(value);
-      }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+  function onSorting(_, value) {
+    if (!value) {
+      return;
+    }
+    setSearchParams(prev => {
+      prev.set('sort', value);
+      return prev;
+    }, { replace: true });
+    loadPage({ sort: value, q: query, page: 1 });
+  }
 
-  const getBlogs = useCallback(async (sort) => {
+  /** Loads one page; page 1 replaces the list, later pages add to it. */
+  async function loadPage({ sort, q, page }) {
+    const requestId = ++latestRequest.current;
+    const first = page === 1;
+    // Skeletons only on the first load; a new search keeps the old cards until the answer
+    if (!first) {
+      setIsLoadingMore(true);
+    }
     try {
-      setIsLoading(true);
-      const queryParams = []
-      if (sort) {
-        queryParams.push(`sort=${sort}`);
-        setSearchParams(prev => {
-          prev.set('sort', sort);
-          return prev;
-        }, { replace: true });
+      const params = new URLSearchParams({ sort: getSortingValue(sort), limit: String(PAGE_SIZE), page: String(page) });
+      if (q?.trim()) {
+        params.set('q', q.trim());
       }
-
-      let url = 'api/blogs';
-      if (queryParams.length > 0) {
-        url += `?${queryParams.join('&')}`;
-      }
-      const res = await request.get(url);
-      const blogs = res.blogs;
-      if (!Array.isArray(blogs)) {
+      const res = await request.get(`api/blogs?${params.toString()}`);
+      if (requestId !== latestRequest.current || !Array.isArray(res.blogs)) {
         return;
       }
-      setBlogs(blogs);
-      populateHearts(blogs);
+      const paged = typeof res.total === 'number';
+      setPaging(paged ? { page: res.page, total: res.total, hasMore: res.hasMore } : null);
+      setBlogs(current => (first ? res.blogs : [...current, ...res.blogs]));
+      populateHearts(res.blogs);
     } catch (err) {
       console.log(err);
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequest.current) {
+        setIsLoading(false);
+        setIsLoadingMore(false);
+      }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
 
-  async function populateHearts(blogs) {
+  async function populateHearts(newBlogs) {
     try {
-      const counts = await reactionApi.counts(blogs.map(blog => blogPostKey(blog.slug)));
-      setBlogs(current => current.map(blog => ({ ...blog, hearts: counts[blogPostKey(blog.slug)] ?? 0 })));
+      const counts = await reactionApi.counts(newBlogs.map(blog => blogPostKey(blog.slug)));
+      setBlogs(current => current.map(blog => {
+        const key = blogPostKey(blog.slug);
+        return key in counts ? { ...blog, hearts: counts[key] ?? 0 } : blog;
+      }));
     } catch (err) {
       console.log(err);
     }
@@ -100,18 +112,34 @@ export default function BlogList() {
     }, { replace: true });
   }
 
-  const results = useMemo(
-    () => (query.trim()
-      ? searchItems(blogs, query, blog => `${blog.title} ${blog.author?.name ?? ''}`)
-      : blogs),
-    [blogs, query]
-  );
+  // The server searches once typing pauses
+  const isFirstSearch = useRef(true);
+  useEffect(() => {
+    if (isFirstSearch.current) {
+      isFirstSearch.current = false;
+      return;
+    }
+    if (!paging && blogs.length > 0) {
+      // An older API sent the whole list: search it here
+      return;
+    }
+    const timer = setTimeout(() => loadPage({ sort, q: query, page: 1 }), 300);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
   const isSearching = query.trim().length > 0;
+  const results = useMemo(
+    () => (paging || !isSearching
+      ? blogs
+      : searchItems(blogs, query, blog => `${blog.title} ${blog.author?.name ?? ''}`)),
+    [blogs, query, paging, isSearching]
+  );
+  const total = paging ? paging.total : blogs.length;
 
   useEffect(() => {
     document.title = "Blog | FollMe";
-    const sort = searchParams.get('sort')
-    getBlogs(sort);
+    loadPage({ sort: searchParams.get('sort'), q: query, page: 1 });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -158,7 +186,9 @@ export default function BlogList() {
         </div>
         {!isLoading && (
           <span className="toolbar__count">
-            {isSearching ? `${results.length} / ${blogs.length} bài viết` : `${blogs.length} bài viết`}
+            {isSearching
+              ? (paging ? `${total} kết quả` : `${results.length} / ${total} bài viết`)
+              : `${total} bài viết`}
           </span>
         )}
       </div>
@@ -170,7 +200,7 @@ export default function BlogList() {
             <PostCardSkeleton />
             <PostCardSkeleton />
           </div>
-        ) : blogs.length <= 0 ? (
+        ) : blogs.length <= 0 && !isSearching ? (
           <div className="empty-state">Hiện chưa có blog nào.</div>
         ) : results.length <= 0 ? (
           <div className="empty-state">Không có bài viết nào khớp với “{query}”.</div>
@@ -186,6 +216,18 @@ export default function BlogList() {
                 <BlogItem key={blog._id} blog={blog} />
               )}
             </div>
+            {paging?.hasMore && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 32 }}>
+                <Button
+                  variant="outlined"
+                  size="large"
+                  disabled={isLoadingMore}
+                  onClick={() => loadPage({ sort, q: query, page: paging.page + 1 })}
+                >
+                  {isLoadingMore ? 'Đang tải…' : 'Xem thêm'}
+                </Button>
+              </div>
+            )}
           </>
         )
       }

@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { clearSession } from './session';
 
 // A guest card read in English: the server's words are Vietnamese, so say it plainly in English
 function inEnglish() {
@@ -26,8 +27,7 @@ export default async function handleError(response, message) {
         case 401:
             toast.error(message ?? 'Vui lòng đăng nhập!');
             setTimeout(() => {
-                localStorage.removeItem('token');
-                localStorage.removeItem('userInfo');
+                clearSession();
                 if (window.location.pathname !== '/sign-in') {
                     window.location.assign('/sign-in');
                 }
