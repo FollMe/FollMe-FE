@@ -13,6 +13,7 @@
     { "source": "/fintech/savings-fund", "destination": "/api/share?path=/fintech/savings-fund" },
     { "source": "/fintech/billpay", "destination": "/api/share?path=/fintech/billpay" },
     { "source": "/fintech/money-movement", "destination": "/api/share?path=/fintech/money-movement" },
+    { "source": "/fintech/bank-money", "destination": "/api/share?path=/fintech/bank-money" },
     { "source": "/((?!api/|static/|imgs/|_vercel/).*)", "destination": "/index.html" }
   ]
 }

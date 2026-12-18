@@ -10,7 +10,7 @@ export default function FintechHub() {
   useEffect(() => {
     setPageMeta({
       title: 'Kiến thức fintech',
-      description: 'Các luồng tiền trong ví điện tử và thanh toán ở Việt Nam, giải thích bằng sequence chạy từng bước và state machine.',
+      description: 'Tiền thật nằm ở đâu, từ tài khoản ngân hàng tới ví điện tử, và các luồng tiền trong thanh toán ở Việt Nam, giải thích bằng sequence chạy từng bước và state machine.',
     });
   }, []);
 
@@ -19,7 +19,7 @@ export default function FintechHub() {
       <PageHeader
         eyebrow="Fintech"
         title="Kiến thức fintech"
-        description="Mục này giải thích những gì xảy ra phía sau các nút bấm có tiền trong ví điện tử: nạp tiền, gửi tiết kiệm, trả hoá đơn. Mình viết cho backend engineer, BA, hay bất kỳ ai đang làm sản phẩm thanh toán, và cho chính mình đọc lại sau này."
+        description="Mục này giải thích những gì xảy ra phía sau các nút bấm có tiền: bắt đầu từ số dư trong tài khoản ngân hàng, rồi tới ví điện tử với nạp tiền, gửi tiết kiệm, trả hoá đơn. Mình viết cho backend engineer, BA, hay bất kỳ ai đang làm sản phẩm thanh toán, và cho chính mình đọc lại sau này."
       />
 
       <ol className={styles.path} aria-label="Lộ trình đọc">
@@ -27,7 +27,7 @@ export default function FintechHub() {
           <li key={a.slug}>
             <Link to={a.to}>
               <span>{a.order}</span>
-              {a.title.split(':')[0]}
+              {a.short || a.title.split(':')[0]}
             </Link>
           </li>
         ))}

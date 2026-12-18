@@ -57,6 +57,7 @@ const FintechHub = lazy(() => import("pages/fintech/FintechHub"));
 const SavingsFundFlow = lazy(() => import("pages/fintech/SavingsFundFlow"));
 const BillpayFlow = lazy(() => import("pages/fintech/BillpayFlow"));
 const MoneyMovement = lazy(() => import("pages/fintech/MoneyMovement"));
+const BankMoney = lazy(() => import("pages/fintech/BankMoney"));
 
 const withSuspense = (element) => (
   <Suspense fallback={<OvalLoading />}>{element}</Suspense>
@@ -127,6 +128,7 @@ export default function Router() {
         { path: '/fintech/savings-fund', element: withSuspense(<SavingsFundFlow />) },
         { path: '/fintech/billpay', element: withSuspense(<BillpayFlow />) },
         { path: '/fintech/money-movement', element: withSuspense(<MoneyMovement />) },
+        { path: '/fintech/bank-money', element: withSuspense(<BankMoney />) },
         { path: '/cuoi-hoi', element: withSuspense(<WeddingHub />) },
         { path: '/cuoi-hoi/chon-ngay', element: withSuspense(<ChooseDate />) },
         { path: '/cuoi-hoi/tien-mung', element: withSuspense(<GiftCalculator />) },

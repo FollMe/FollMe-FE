@@ -50,11 +50,15 @@ export default function MoneyMovement() {
           back={{ to: '/fintech', label: 'Kiến thức fintech' }}
           eyebrow="Fintech · Bài nền"
           title="Money movement: tiền trong ví thật ra nằm ở đâu?"
-          subtitle="Bài nền cho cả mục Fintech. Phía sau mỗi lần bạn nạp, chuyển hay trả tiền trong ví, tiền thật đi như thế nào, và vì sao flow nào cũng phải theo vài luật chung."
+          subtitle="Bài nền cho phần ví điện tử. Phía sau mỗi lần bạn nạp, chuyển hay trả tiền trong ví, tiền thật đi như thế nào, và vì sao flow nào cũng phải theo vài luật chung."
           meta={['Ledger', 'Safeguarding', 'Settlement']}
         />
 
         <ArticleContext {...MONEY_MOVEMENT_CONTEXT} />
+
+        <p className={styles.prereq}>
+          Nên đọc trước: <Link to="/fintech/bank-money">Tiền của bạn ở ngân hàng thật ra nằm ở đâu?</Link>, về số dư là lời hứa, Ngân hàng Nhà nước và NAPAS.
+        </p>
 
         <nav className={styles.toc} aria-label="Mục lục">
           {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}

@@ -28,11 +28,15 @@ const PAGES = {
   },
   '/fintech': {
     title: 'Kiến thức fintech',
-    description: 'Các luồng tiền trong ví điện tử và thanh toán ở Việt Nam, giải thích bằng sequence chạy từng bước và state machine.',
+    description: 'Tiền thật nằm ở đâu, từ tài khoản ngân hàng tới ví điện tử, và các luồng tiền trong thanh toán ở Việt Nam, giải thích bằng sequence chạy từng bước và state machine.',
   },
   '/fintech/savings-fund': {
     title: 'Gửi tiết kiệm sinh lời trong ví: flow nộp và rút, từng bước',
     description: 'Luồng nộp và rút tiền giữa ví điện tử và quỹ của partner: sequence chạy từng bước, tiền nằm ở đâu, state machine, compensation, idempotency và recovery.',
+  },
+  '/fintech/bank-money': {
+    title: 'Tiền của bạn ở ngân hàng thật ra nằm ở đâu?',
+    description: 'Số dư trong app ngân hàng là một lời hứa. Đi từ con số trong app xuống tới Ngân hàng Nhà nước: lương về, chuyển qua NAPAS, rút ATM, và ai đảm bảo ngân hàng không ăn chặn.',
   },
   '/fintech/money-movement': {
     title: 'Money movement: tiền trong ví điện tử thật ra nằm ở đâu?',
